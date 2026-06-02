@@ -1,0 +1,19 @@
+INSTALACIÓN EN ANDROID
+
+IMPORTANTE: una PWA no se instala abriendo index.html desde una carpeta local. Debe servirse desde una URL https o desde un servidor local.
+
+Opción recomendada:
+1. Sube toda esta carpeta a un hosting o servidor web.
+2. Abre la URL en Chrome para Android.
+3. Menú ⋮ > Añadir a pantalla de inicio / Instalar aplicación.
+4. Después de la primera carga, la app queda disponible offline con los datos incluidos.
+
+Prueba local rápida en un ordenador:
+1. Entra en esta carpeta.
+2. Ejecuta: python3 -m http.server 8080
+3. Abre en el móvil: http://IP_DEL_ORDENADOR:8080
+4. Instala desde Chrome.
+
+Para actualizar la agenda:
+- Sustituye data.js por el nuevo generado.
+- Cambia CACHE_NAME en sw.js, por ejemplo youthing-agenda-v2, para forzar actualización offline.

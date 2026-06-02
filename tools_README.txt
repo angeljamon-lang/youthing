@@ -1,0 +1,1 @@
+Versión v4: mejora la lectura de fechas compactas Sab23/Dom24, listas de días y periodos. Los eventos con varias fechas se duplican en cada día correspondiente. El fichero de configuración no se muestra en la web.

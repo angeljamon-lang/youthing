@@ -1,0 +1,123 @@
+const events = window.YOUTHING_EVENTS || [];
+const $ = id => document.getElementById(id);
+
+function uniq(arr){
+  return [...new Set(arr.filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),'es'));
+}
+function opt(v){ return `<option value="${escapeAttr(v)}">${escapeHtml(v)}</option>`; }
+function fill(id, vals, first){
+  const el=$(id); const cur=el.value;
+  el.innerHTML = `<option value="">${first}</option>` + vals.map(opt).join('');
+  if(vals.includes(cur)) el.value = cur;
+}
+function escapeHtml(s=''){
+  return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
+function escapeAttr(s=''){
+  return escapeHtml(s).replace(/'/g,'&#39;');
+}
+function fmtDate(d){
+  if(!d) return 'Fecha no indicada';
+  const x = new Date(d+'T00:00:00');
+  return x.toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'}).replace('.', '');
+}
+function longDate(d){
+  if(!d) return '';
+  const x = new Date(d+'T00:00:00');
+  return x.toLocaleDateString('es-ES',{day:'numeric',month:'long'});
+}
+function dateValue(d){ return d ? new Date(d+'T00:00:00').getTime() : Number.MAX_SAFE_INTEGER; }
+function todayInData(){
+  const dates = uniq(events.map(e=>e.date));
+  const today = new Date().toISOString().slice(0,10);
+  return dates.includes(today) ? today : dates[0] || '';
+}
+function setPeriod(mode){
+  const dates = uniq(events.map(e=>e.date));
+  if(!dates.length) return;
+  const base = todayInData();
+  const b = new Date(base+'T00:00:00');
+  if(mode === 'all') { $('dateFrom').value=''; $('dateTo').value=''; }
+  if(mode === 'today') { $('dateFrom').value=base; $('dateTo').value=base; }
+  if(mode === 'week') {
+    const to = new Date(b); to.setDate(to.getDate()+6);
+    $('dateFrom').value=base; $('dateTo').value=to.toISOString().slice(0,10);
+  }
+  if(mode === 'weekend') {
+    const start = new Date(b);
+    const day = start.getDay();
+    const deltaToSat = (6 - day + 7) % 7;
+    start.setDate(start.getDate()+deltaToSat);
+    const end = new Date(start); end.setDate(start.getDate()+1);
+    $('dateFrom').value=start.toISOString().slice(0,10);
+    $('dateTo').value=end.toISOString().slice(0,10);
+  }
+  render();
+}
+function init(){
+  $('totalEvents').textContent = events.length.toLocaleString('es-ES');
+  fill('cat', uniq(events.map(e=>e.category)), 'Todas las cabeceras');
+  fill('mun', uniq(events.map(e=>e.municipio)), 'Todos los municipios');
+  fill('place', uniq(events.map(e=>e.place)), 'Todos los espacios');
+  ['q','dateFrom','dateTo','cat','sub','mun','place','price','sort'].forEach(id=>$(id).addEventListener('input', render));
+  document.querySelectorAll('[data-period]').forEach(btn=>btn.addEventListener('click',()=>setPeriod(btn.dataset.period)));
+  $('clear').onclick = () => { ['q','dateFrom','dateTo','cat','sub','mun','place','price'].forEach(id=>$(id).value=''); render(); };
+  render();
+}
+function passesPrice(e){
+  const price = $('price').value;
+  if(!price) return true;
+  return price === 'free' ? /free|gratis/i.test(e.price || '') : (e.price && !/free|gratis/i.test(e.price));
+}
+function render(){
+  const cat = $('cat').value;
+  fill('sub', uniq(events.filter(e=>!cat || e.category===cat).map(e=>e.subcategory || e.type)), 'Todas las tipologías');
+  const sub = $('sub').value;
+  const q = $('q').value.trim().toLowerCase();
+  const from = $('dateFrom').value;
+  const to = $('dateTo').value;
+  const min = from ? dateValue(from) : -Infinity;
+  const max = to ? dateValue(to) : Infinity;
+
+  let list = events.filter(e => {
+    const d = dateValue(e.date);
+    return (!q || JSON.stringify(e).toLowerCase().includes(q))
+      && (!e.date || (d >= min && d <= max))
+      && (!cat || e.category === cat)
+      && (!sub || e.subcategory === sub || e.type === sub)
+      && (!$('mun').value || e.municipio === $('mun').value)
+      && (!$('place').value || e.place === $('place').value)
+      && passesPrice(e);
+  });
+
+  const sort = $('sort').value;
+  list = list.slice().sort((a,b)=>{
+    if(sort === 'dateDesc') return dateValue(b.date) - dateValue(a.date) || String(a.title).localeCompare(String(b.title),'es');
+    if(sort === 'titleAsc') return String(a.title).localeCompare(String(b.title),'es');
+    return dateValue(a.date) - dateValue(b.date) || String(a.title).localeCompare(String(b.title),'es');
+  });
+
+  $('count').textContent = `${list.length.toLocaleString('es-ES')} registros encontrados`;
+  $('periodSummary').textContent = from || to ? `Periodo: ${from ? longDate(from) : 'inicio'} — ${to ? longDate(to) : 'final'}` : `Mostrando ${events.length.toLocaleString('es-ES')} registros disponibles`;
+  $('events').innerHTML = list.map(card).join('') || '<div class="empty">No hay resultados con esos filtros.</div>';
+}
+function card(e){
+  const links = (e.links || []).map(l => `<a target="_blank" rel="noopener" href="${escapeAttr(l.url)}">${escapeHtml(l.label)}</a>`).join('');
+  return `<article class="card">
+    <div class="title">${escapeHtml(e.title)}</div>
+    <div class="meta">
+      <span class="pill date">${escapeHtml(fmtDate(e.date))}</span>
+      ${e.category ? `<span class="pill cat">${escapeHtml(e.category)}</span>` : ''}
+      ${e.subcategory ? `<span class="pill">${escapeHtml(e.subcategory)}</span>` : ''}
+      ${e.type ? `<span class="pill">${escapeHtml(e.type)}</span>` : ''}
+      ${e.municipio ? `<span class="pill">${escapeHtml(e.municipio)}</span>` : ''}
+      ${e.place ? `<span class="pill">${escapeHtml(e.place)}</span>` : ''}
+      ${e.time ? `<span class="pill">${escapeHtml(e.time)}</span>` : ''}
+      ${e.price ? `<span class="pill">${escapeHtml(e.price)}</span>` : ''}
+    </div>
+    <div class="desc">${escapeHtml(e.body)}</div>
+    ${links ? `<div class="links">${links}</div>` : ''}
+    <div class="src">Página PDF ${escapeHtml(e.page)} · ID ${escapeHtml(e.id)}</div>
+  </article>`;
+}
+init();

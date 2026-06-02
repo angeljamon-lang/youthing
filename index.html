@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Youthing Agenda</title>
+  <meta name="theme-color" content="#111827">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Youthing">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="hero">
+    <div class="hero__content">
+      <span class="eyebrow">Agenda cultural de Mallorca</span>
+      <h1>Youthing Agenda</h1>
+      <p>Busca eventos por periodo, fecha, cabecera, tipología, municipio, espacio, horario o precio.</p>
+    </div>
+    <div class="hero__stats">
+      <strong id="totalEvents">—</strong>
+      <span>registros cargados</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="filters" aria-label="Filtros de búsqueda">
+      <div class="filter-title">
+        <strong>Filtros</strong>
+        <button id="clear" type="button">Limpiar</button>
+      </div>
+
+      <label class="wide">Buscar
+        <input id="q" placeholder="Artista, evento, lugar, texto...">
+      </label>
+
+      <div class="period-card wide">
+        <div class="period-head">
+          <span>Periodo</span>
+          <small>Calendario de inicio y fin</small>
+        </div>
+        <div class="period-grid">
+          <label>Desde<input id="dateFrom" type="date"></label>
+          <label>Hasta<input id="dateTo" type="date"></label>
+        </div>
+        <div class="quick-periods">
+          <button type="button" data-period="all">Todo</button>
+          <button type="button" data-period="today">Hoy</button>
+          <button type="button" data-period="weekend">Fin de semana</button>
+          <button type="button" data-period="week">7 días</button>
+        </div>
+      </div>
+
+      <label>Cabecera
+        <select id="cat"><option value="">Todas las cabeceras</option></select>
+      </label>
+      <label>Tipología
+        <select id="sub"><option value="">Todas las tipologías</option></select>
+      </label>
+      <label>Municipio
+        <select id="mun"><option value="">Todos los municipios</option></select>
+      </label>
+      <label>Espacio / lugar
+        <select id="place"><option value="">Todos los espacios</option></select>
+      </label>
+      <label>Precio
+        <select id="price">
+          <option value="">Todos los precios</option>
+          <option value="free">Gratis</option>
+          <option value="paid">De pago</option>
+        </select>
+      </label>
+    </aside>
+
+    <section class="results">
+      <div class="results-bar">
+        <div>
+          <span id="count" class="count"></span>
+          <p id="periodSummary" class="summary"></p>
+        </div>
+        <select id="sort" aria-label="Ordenar resultados">
+          <option value="dateAsc">Fecha próxima</option>
+          <option value="dateDesc">Fecha descendente</option>
+          <option value="titleAsc">Título A-Z</option>
+        </select>
+      </div>
+      <div id="events" class="event-grid"></div>
+    </section>
+  </main>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+
+  <script>
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'));
+    }
+  </script>
+</body>
+</html>
